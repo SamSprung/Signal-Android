@@ -14,6 +14,7 @@ android {
 
   defaultConfig {
     buildConfigField("boolean", "VERBOSE_LOGGING", "false")
+    buildConfigField("String", "BUILD_DISTRIBUTION_TYPE", "\"eightbit\"")
   }
 }
 
