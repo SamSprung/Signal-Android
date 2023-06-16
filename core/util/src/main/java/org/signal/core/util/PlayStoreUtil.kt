@@ -13,6 +13,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.net.toUri
+import java.util.Objects
 import org.signal.core.util.LinkActions.OpenUrlError
 import org.signal.core.util.logging.Log
 
@@ -27,6 +28,9 @@ object PlayStoreUtil {
   /** Opens our Play Store listing, or the APK download page on builds that manage their own updates. */
   @JvmStatic
   fun openPlayStoreOrOurApkDownloadPage(context: Context) {
+    if (Objects.equals(BuildConfig.BUILD_DISTRIBUTION_TYPE, "eightbit")) {
+      openBrowserLink(context, "https://github.com/SamSprung/Signal-Android/releases")
+    } else
     if (CoreUtilDependencies.buildInfo.managesAppUpdates) {
       openBrowserLink(context, APK_DOWNLOAD_URL)
     } else {
