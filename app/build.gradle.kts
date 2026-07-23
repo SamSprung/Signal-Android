@@ -776,6 +776,7 @@ dependencies {
   implementation(project(":lib:qr"))
   implementation(project(":lib:remote-config"))
   implementation(project(":lib:signal-login"))
+  implementation(project(":lib:wear-protocol"))
   implementation(project(":lib:sticky-header-grid"))
   implementation(project(":lib:storage"))
   implementation(project(":lib:ui-components"))
@@ -841,6 +842,7 @@ dependencies {
   }
   implementation(libs.google.play.services.maps)
   implementation(libs.google.play.services.auth)
+  implementation("com.google.android.gms:play-services-wearable:20.0.1")
   implementation(libs.google.play.feature.delivery)
   implementation(libs.google.signin)
   implementation(libs.androidx.media)

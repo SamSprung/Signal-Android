@@ -6,11 +6,11 @@ const repository = process.env.GITHUB_REPOSITORY;
 const commit = process.env.GITHUB_SHA;
 const branch = process.env.GITHUB_REF_NAME;
 const shortHash = process.env.GIT_HASH;
-const assetPath = process.env.SIGNED_RELEASE_FILE;
+const assetPaths = [process.env.SIGNED_RELEASE_FILE, process.env.SIGNED_WEAR_RELEASE_FILE].filter(Boolean);
 const tag = `8bit/${branch}`;
 const maxReleaseBodyLength = 100_000;
 
-if (!token || !repository || !commit || !branch || !shortHash || !assetPath) {
+if (!token || !repository || !commit || !branch || !shortHash || assetPaths.length === 0) {
   throw new Error('Missing required environment for release publishing.');
 }
 
@@ -117,22 +117,23 @@ const release = await api('releases', {
   body: releasePayload,
 });
 
-const assetName = basename(assetPath);
 const uploadUrl = release.upload_url.replace(/\{\?.*$/, '');
-const upload = new URL(uploadUrl);
-upload.searchParams.set('name', assetName);
-const assetBytes = await readFile(assetPath);
-const uploaded = await fetch(upload, {
-  method: 'POST',
-  headers: {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/vnd.android.package-archive',
-  },
-  body: assetBytes,
-});
-if (!uploaded.ok) {
-  throw new Error(`Uploading ${assetName} failed (${uploaded.status}): ${await uploaded.text()}`);
+for (const assetPath of assetPaths) {
+  const assetName = basename(assetPath);
+  const upload = new URL(uploadUrl);
+  upload.searchParams.set('name', assetName);
+  const assetBytes = await readFile(assetPath);
+  const uploaded = await fetch(upload, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/vnd.android.package-archive',
+    },
+    body: assetBytes,
+  });
+  if (!uploaded.ok) {
+    throw new Error(`Uploading ${assetName} failed (${uploaded.status}): ${await uploaded.text()}`);
+  }
+  console.log(`Published ${assetName} to ${release.html_url}`);
 }
-
-console.log(`Published ${assetName} to ${release.html_url}`);

@@ -59,7 +59,7 @@ jobs:
         SIGNAL_BUILD_CACHE_PUSH: ${{ github.event_name == 'push' }}
       # ubuntu-latest provides 16 GB RAM; keep Gradle and Kotlin below that ceiling so the
       # runner remains responsive while Android tooling and test processes are active.
-      run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx8g -Xms256m -XX:MaxMetaspaceSize=768m -Dcom.android.tools.r8.deterministicdebugging=true -XX:+UnlockExperimentalVMOptions -XX:hashCode=3" -Pkotlin.daemon.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m" assembleBitProdRelease
+      run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx8g -Xms256m -XX:MaxMetaspaceSize=768m -Dcom.android.tools.r8.deterministicdebugging=true -XX:+UnlockExperimentalVMOptions -XX:hashCode=3" -Pkotlin.daemon.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=512m" assembleBitProdRelease :wear-companion:assembleRelease
 
     - name: Sign app APK
       if: ${{ github.event_name == 'push' }}
@@ -74,6 +74,19 @@ jobs:
       env:
         BUILD_TOOLS_VERSION: "34.0.0"
 
+    - name: Sign Wear companion APK
+      if: ${{ github.event_name == 'push' }}
+      id: sign_wear
+      uses: r0adkll/sign-android-release@v1
+      with:
+        releaseDirectory: wear-companion/build/outputs/apk/release
+        signingKeyBase64: ${{ secrets.KEYSTORE }}
+        alias: ${{ secrets.KEYALIAS }}
+        keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+        keyPassword: ${{ secrets.KEY_PASSWORD }}
+      env:
+        BUILD_TOOLS_VERSION: "34.0.0"
+
     - name: Upload release artifact
       if: ${{ github.event_name == 'push' }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -81,13 +94,16 @@ jobs:
       with:
         name: Signal-Android-${{ env.GIT_HASH }}
         retention-days: 1
-        path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+        path: |
+          ${{ steps.sign_app.outputs.signedReleaseFile }}
+          ${{ steps.sign_wear.outputs.signedReleaseFile }}
 
     - name: Publish GitHub Release
       if: ${{ github.event_name == 'push' }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SIGNED_RELEASE_FILE: ${{ steps.sign_app.outputs.signedReleaseFile }}
+        SIGNED_WEAR_RELEASE_FILE: ${{ steps.sign_wear.outputs.signedReleaseFile }}
       run: node .github/scripts/publish-release.mjs
 
     - name: Archive reports for failed build

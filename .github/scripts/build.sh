@@ -81,8 +81,8 @@ case "$BUILD_KIND" in
       echo "$NIGHTLY_URL" > nightly-url.txt
     fi
 
-    echo "::group::Building app ($BUILD_TYPE)"
-    $GRADLE "$BUILD_TYPE"
+    echo "::group::Building app and Wear companion ($BUILD_TYPE)"
+    $GRADLE "$BUILD_TYPE" :wear-companion:assembleRelease
     echo "::endgroup::"
 
     # Outputs: out/*.aab (bundle types) or out/*.apk (everything else), plus out/mapping.txt.
@@ -91,6 +91,7 @@ case "$BUILD_KIND" in
     else
       cp "$APK_DIR"/*.apk "$OUT/"
     fi
+    cp wear-companion/build/outputs/apk/release/*.apk "$OUT/Signal-Wear-companion-unsigned.apk"
     if [ -f "$MAPPING_FILE" ]; then
       cp "$MAPPING_FILE" "$OUT/mapping.txt"
     else
